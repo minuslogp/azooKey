@@ -996,7 +996,10 @@ final class InputManager {
         debug("InputManager.setResult: value to be input", inputData)
         let options = self.getConvertRequestOptions(inputStylePreference: inputData.input.last?.inputStyle)
         debug("InputManager.setResult: options", options)
-        let results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+        var results = self.kanaKanjiConverter.requestCandidates(inputData, options: options)
+        if keyboardLanguage == .ja_JP && !isSelected {
+            CandidateRanking.preferExactReading(inputData.convertTarget, in: &results.mainResults)
+        }
 
         // 表示を更新する
         if !self.isSelected {
