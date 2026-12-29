@@ -10,7 +10,7 @@ permissions:
 jobs:
   build:
     name: Xcode Build
-    runs-on: macos-15-intel
+    runs-on: xcode-27
     timeout-minutes: 60
 
     steps:
@@ -24,7 +24,7 @@ jobs:
       - name: Set up Xcode
         uses: maxim-lobanov/setup-xcode@v1
         with:
-          xcode-version: "26.3"
+          xcode-version: "27.1"
 
       - name: Build Project
         run: |
@@ -42,8 +42,11 @@ jobs:
           app="$RUNNER_TEMP/azooKeyDerivedData/Build/Products/Release-iphoneos/azooKey.app"
           test -s "$app/azooKey"
           test -s "$app/PlugIns/Keyboard.appex/Keyboard"
-          find "$app" -name LaTeXSymbols.tsv -exec wc -l {} +
-          for model in "$app"/PlugIns/Keyboard.appex/zenz-v3.2-*-gguf/ggml-model-Q5_K_M.gguf; do
+          keyboard="$app/PlugIns/Keyboard.appex"
+          symbols=$(find "$keyboard" -name LaTeXSymbols.tsv -print -quit)
+          cmp "$symbols" AzooKeyCore/Sources/KeyboardExtensionUtils/Resources/LaTeXSymbols.tsv
+          for size in small xsmall; do
+            model="$keyboard/zenz-v3.2-$size-gguf/ggml-model-Q5_K_M.gguf"
             test "$(head -c 4 "$model")" = GGUF
             du -h "$model"
           done
