@@ -44,21 +44,18 @@ public struct ClipboardHistoryManager {
         config.enabled
     }
 
-    init(config: any ClipboardHistoryManagerConfiguration) {
+    @MainActor init(config: any ClipboardHistoryManagerConfiguration) {
         self.config = config
-        // TODO: メモリ対策をやる必要がある。
-        do {
-            self.items = try Self.load(config: config)
-            self.collapsed = false
-        } catch {
-            debug("ClipboardHistoryManager.init: load failed", error)
-            self.items = []
-            self.collapsed = true
-        }
+        self.reload()
         self.sort()
     }
 
-    public mutating func reload() {
+    @MainActor public mutating func reload() {
+        guard enabled else {
+            self.items = []
+            self.collapsed = true
+            return
+        }
         do {
             let newItems = try Self.load(config: config)
             self.items = newItems

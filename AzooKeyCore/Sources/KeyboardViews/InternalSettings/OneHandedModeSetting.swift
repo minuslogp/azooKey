@@ -10,7 +10,7 @@ import Foundation
 import SwiftUI
 import SwiftUIUtils
 
-public struct OneHandedModeSetting: Sendable, Codable, StaticInitialValueAvailable {
+public struct OneHandedModeSetting: Sendable, Codable, Equatable, StaticInitialValueAvailable {
     public static let initialValue = Self()
 
     // v3.1+: レイアウトに依存せず、向きごとに保持
@@ -158,7 +158,7 @@ extension OneHandedModeSetting {
     }
 }
 
-public struct OneHandedModeSettingItem: Sendable, Codable {
+public struct OneHandedModeSettingItem: Sendable, Codable, Equatable {
     // 最後の状態がOneHandedModeだったかどうか
     var isLastOnehandedMode: Bool = false
     // 使われたことがあるか
@@ -169,7 +169,7 @@ public struct OneHandedModeSettingItem: Sendable, Codable {
 }
 
 /// v2.5で導入。
-public struct OneHandedModeHeightSettingItem: Sendable, Codable {
+public struct OneHandedModeHeightSettingItem: Sendable, Codable, Equatable {
     var height: CGFloat?
     /// キー領域とキーボード下端の間に確保する余白。nilは旧バージョンの保存値を表す。
     var bottomOffset: CGFloat?

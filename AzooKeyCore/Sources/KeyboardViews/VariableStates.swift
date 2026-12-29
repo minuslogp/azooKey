@@ -252,9 +252,10 @@ public final class VariableStates: ObservableObject {
         // 以下の処理は全ケースで共通
         self.maximumHeight = interfaceSize.height + interfaceBottomOffset
         self.resizingState = state
-        keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
-            value.update(orientation: keyboardOrientation) {value in
-                value.isLastOnehandedMode = state != .fullwidth
+        let isOneHanded = state != .fullwidth
+        if keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: keyboardOrientation).isLastOnehandedMode != isOneHanded {
+            keyboardInternalSettingManager.update(\.oneHandedModeSetting) { value in
+                value.update(orientation: keyboardOrientation) { $0.isLastOnehandedMode = isOneHanded }
             }
         }
     }
@@ -361,7 +362,9 @@ public final class VariableStates: ObservableObject {
         guard width > 0 else {
             return
         }
-        containerWidth = width
+        if containerWidth != width {
+            containerWidth = width
+        }
         let updatedContext = KeyboardLayoutContext(
             containerWidth: width,
             orientation: orientation,
@@ -372,25 +375,35 @@ public final class VariableStates: ObservableObject {
             self.keyboardOrientation = orientation
             self.updateResizingState()
         }
-        // 片手モードの処理
-        keyboardInternalSettingManager.update(\.oneHandedModeSetting) {value in
-            value.setIfFirst(orientation: orientation, size: .init(width: width, height: height), position: .zero)
+        // 表示・レイアウト時に同じサイズが何度も通知される。設定の保存と再描画は変更時だけ行う。
+        var setting = keyboardInternalSettingManager.oneHandedModeSetting
+        setting.setIfFirst(orientation: orientation, size: .init(width: width, height: height), position: .zero)
+        if setting != keyboardInternalSettingManager.oneHandedModeSetting {
+            keyboardInternalSettingManager.update(\.oneHandedModeSetting, newValue: setting)
         }
-        let idealHeight = keyboardInternalSettingManager.oneHandedModeSetting.heightItem(orientation: orientation).height
+        let idealHeight = setting.heightItem(orientation: orientation).height
         let ignoreStoredHeight = layoutIdiom == .pad && width < 400
         let effectiveHeight = (ignoreStoredHeight ? height : (idealHeight ?? height)) * heightScaleFromKeyboardHeightSetting
+        let size: CGSize
+        let bottomOffset: CGFloat
         switch self.resizingState {
         case .fullwidth:
-            self.interfaceSize = CGSize(width: width, height: effectiveHeight)
-            self.interfaceBottomOffset = 0
+            size = CGSize(width: width, height: effectiveHeight)
+            bottomOffset = 0
         case .onehanded, .resizing:
-            let item = keyboardInternalSettingManager.oneHandedModeSetting.item(orientation: orientation)
-            // 安全のため、指示されたwidth, heightを超える値を許可しない。
-            self.interfaceSize = CGSize(width: min(width, item.width), height: effectiveHeight)
-            self.interfacePosition = ignoreStoredHeight ? .zero : CGPoint(x: item.position.x, y: 0)
-            self.interfaceBottomOffset = ignoreStoredHeight
-                ? 0
-                : keyboardInternalSettingManager.oneHandedModeSetting.bottomOffset(orientation: orientation)
+            let item = setting.item(orientation: orientation)
+            size = CGSize(width: min(width, item.width), height: effectiveHeight)
+            let position = ignoreStoredHeight ? CGPoint.zero : CGPoint(x: item.position.x, y: 0)
+            if interfacePosition != position {
+                interfacePosition = position
+            }
+            bottomOffset = ignoreStoredHeight ? 0 : setting.bottomOffset(orientation: orientation)
+        }
+        if interfaceSize != size {
+            interfaceSize = size
+        }
+        if interfaceBottomOffset != bottomOffset {
+            interfaceBottomOffset = bottomOffset
         }
     }
 

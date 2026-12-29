@@ -1,4 +1,5 @@
 import AzooKeyUtils
+import Combine
 @testable import KeyboardViews
 import SwiftUI
 import UIKit
@@ -24,6 +25,21 @@ final class KeyboardLayoutInteractionTests: XCTestCase {
             userDefaults: UserDefaults(suiteName: "KeyboardLayoutInteractionTests.\(UUID().uuidString)")!,
             layoutIdiom: .phone
         )
+    }
+
+    func test_unchangedContainerDoesNotRepublishLayoutOrSettings() {
+        let states = makeStates()
+        var updates = 0
+        let subscription = states.objectWillChange.sink { updates += 1 }
+        defer { subscription.cancel() }
+
+        states.setContainerWidth(760, orientation: .vertical)
+        XCTAssertEqual(updates, 0)
+        states.setContainerWidth(390, orientation: .vertical)
+        XCTAssertGreaterThan(updates, 0)
+        updates = 0
+        states.setContainerWidth(390, orientation: .vertical)
+        XCTAssertEqual(updates, 0)
     }
 
     func test_resizePreservesSelectedTabAndCandidates() {

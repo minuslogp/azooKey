@@ -15,11 +15,15 @@ public final class SemiStaticStates: @unchecked Sendable {
     public static let shared = SemiStaticStates()
     private init() {}
 
-    @MainActor public func setup() {
-        if !self.setupFinished {
-            self.needsInputModeSwitchKey = UIInputViewController().needsInputModeSwitchKey
-            self.hasFullAccess = UIInputViewController().hasFullAccess
+    @MainActor public func setup(from inputController: UIInputViewController? = nil) {
+        guard !setupFinished else {
+            return
         }
+        // 本体アプリのプレビューでのみ一時的なコントローラが必要。
+        let controller = inputController ?? UIInputViewController()
+        self.needsInputModeSwitchKey = controller.needsInputModeSwitchKey
+        self.hasFullAccess = controller.hasFullAccess
+        self.setupFinished = true
     }
     private var setupFinished = false
 

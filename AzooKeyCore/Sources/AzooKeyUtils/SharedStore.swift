@@ -64,6 +64,9 @@ public enum SharedStore {
             return
         }
         let defaults = defaults ?? userDefaults
+        guard resolvedKeyboardSize(orientation: orientation, in: defaults) != size else {
+            return
+        }
         let value: [String: Any] = ["width": size.width, "height": size.height]
         defaults.set(
             value,

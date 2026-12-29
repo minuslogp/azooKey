@@ -11,6 +11,7 @@ import Combine
 import Contacts
 import KanaKanjiConverterModule
 import KeyboardViews
+import os
 import SwiftUI
 import SwiftUtils
 import UIKit
@@ -49,6 +50,7 @@ extension UIKeyboardType: @retroactive CustomDebugStringConvertible {
 }
 
 final class KeyboardViewController: UIInputViewController {
+    private static let signposter = OSSignposter(subsystem: SharedStore.bundleName, category: "KeyboardPresentation")
     private static var keyboardViewHost: KeyboardHostingController<Keyboard>?
     private static var loadedInstanceCount: Int = 0
     private static let action = KeyboardActionManager()
@@ -149,9 +151,11 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     override func viewDidLoad() {
+        let interval = Self.signposter.beginInterval("viewDidLoad", id: Self.signposter.makeSignpostID())
+        defer { Self.signposter.endInterval("viewDidLoad", interval) }
         debug(#function, "loadedInstanceCount:", KeyboardViewController.loadedInstanceCount)
         super.viewDidLoad()
-        SemiStaticStates.shared.setup()
+        SemiStaticStates.shared.setup(from: self)
         KeyboardViewController.loadedInstanceCount += 1
         // 初期化の順序としてこの位置に置くこと
         KeyboardViewController.variableStates.initialize()
@@ -173,9 +177,11 @@ final class KeyboardViewController: UIInputViewController {
             .combineLatest(KeyboardViewController.variableStates.$interfaceBottomOffset)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] combinedValues, bottomOffset in
-                guard let self = self else { return }
+                // 共有ホストを手放したコントローラはレイアウトを更新しない。
+                guard let self, Self.keyboardViewHost?.parent === self else { return }
                 let (values, isTextMagnifying) = combinedValues
                 let (interfaceSize, state, maxH, upsideComponent) = values
+                guard interfaceSize.height > 0 else { return }
                 // In resizing mode use the dynamic maxH; otherwise default to interfaceSize.height
                 // 1. upsideComponentの高さを計算する（存在しない場合は0）
                 let upsideComponentHeight = upsideComponent.map { component in
@@ -217,8 +223,15 @@ final class KeyboardViewController: UIInputViewController {
 
     private func setupKeyboardView() {
         let theme = self.getCurrentTheme()
-        let host = KeyboardViewController.keyboardViewHost ?? KeyboardHostingController(rootView: Keyboard(theme: theme))
-        host.rootView.theme = theme
+        let host: KeyboardHostingController<Keyboard>
+        if let existing = Self.keyboardViewHost {
+            host = existing
+            if host.rootView.theme != theme {
+                host.rootView.theme = theme
+            }
+        } else {
+            host = KeyboardHostingController(rootView: Keyboard(theme: theme))
+        }
 
         // コントロールセンターを出しにくくする。
         host.setNeedsUpdateOfScreenEdgesDeferringSystemGestures()
@@ -228,13 +241,13 @@ final class KeyboardViewController: UIInputViewController {
         // 背景をOSネイティブにするのに必要
         host.view.backgroundColor = .clear
 
-        self.addChild(host)
-        self.view.addSubview(host.view)
-        host.didMove(toParent: self)
+        if host.parent !== self {
+            self.addChild(host)
+            self.view.addSubview(host.view)
+            host.didMove(toParent: self)
+        }
 
-        // 初期値に対してはゼロを指定しておく
         self.keyboardHeightConstraint = self.keyboardHeightConstraint ?? self.view.heightAnchor.constraint(equalToConstant: 0)
-        self.keyboardHeightConstraint?.isActive = false
 
         self.hostViewLeadingConstraint = self.hostViewLeadingConstraint ?? host.view.leadingAnchor.constraint(equalTo: self.view.leadingAnchor)
         self.hostViewWidthConstraint = self.hostViewWidthConstraint ?? host.view.widthAnchor.constraint(equalTo: self.view.widthAnchor)
@@ -246,6 +259,9 @@ final class KeyboardViewController: UIInputViewController {
         KeyboardViewController.keyboardViewHost = host
         KeyboardViewController.action.setDelegateViewController(self)
         KeyboardViewController.action.setResultViewUpdateCallback(Self.variableStates)
+        if Self.variableStates.interfaceSize.height > 0 {
+            self.updateScreenHeight()
+        }
     }
 
     private func getCurrentTheme() -> AzooKeyTheme {
@@ -273,6 +289,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     override func viewWillAppear(_ animated: Bool) {
+        let interval = Self.signposter.beginInterval("viewWillAppear", id: Self.signposter.makeSignpostID())
+        defer { Self.signposter.endInterval("viewWillAppear", interval) }
         super.viewWillAppear(animated)
         if #available(iOS 26, *) {
             let size = self.currentKeyboardViewSize()
@@ -290,6 +308,8 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     override func viewDidAppear(_ animated: Bool) {
+        let interval = Self.signposter.beginInterval("viewDidAppear", id: Self.signposter.makeSignpostID())
+        defer { Self.signposter.endInterval("viewDidAppear", interval) }
         super.viewDidAppear(animated)
         self.updateStates()
 
@@ -486,7 +506,9 @@ final class KeyboardViewController: UIInputViewController {
             bodyHeight = variableStates.interfaceSize.height + variableStates.interfaceBottomOffset
         }
         let totalHeight = bodyHeight + componentHeight + Design.keyboardScreenBottomPadding
-        KeyboardViewController.variableStates.maximumHeight = max(variableStates.maximumHeight, bodyHeight)
+        if bodyHeight > variableStates.maximumHeight {
+            variableStates.maximumHeight = bodyHeight
+        }
         debug(#function, "keyboardHeight prepared as", totalHeight)
         setKeyboardHeight(to: totalHeight)
     }
@@ -497,8 +519,11 @@ final class KeyboardViewController: UIInputViewController {
     }
 
     private func setKeyboardHeight(to height: CGFloat) {
-        self.keyboardHeightConstraint?.isActive = true
-        self.keyboardHeightConstraint?.constant = height
+        guard let constraint = keyboardHeightConstraint, !constraint.isActive || constraint.constant != height else {
+            return
+        }
+        constraint.constant = height
+        constraint.isActive = true
         if self.view.window != nil {
             UIView.performWithoutAnimation {
                 self.view.layoutIfNeeded()
