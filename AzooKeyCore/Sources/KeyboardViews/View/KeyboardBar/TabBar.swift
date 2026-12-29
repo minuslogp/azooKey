@@ -10,21 +10,10 @@ import Foundation
 import SwiftUI
 
 struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    private let data: TabBarData
+    let data: TabBarData
+    var pinnedOnly = false
     @Environment(\.userActionManager) private var action
     @EnvironmentObject private var variableStates: VariableStates
-
-    init(data: TabBarData) {
-        self.data = data
-    }
-
-    private var pinnedItems: [TabBarItem] {
-        self.data.items.filter {$0.pinned == true}
-    }
-
-    private var nonPinnedItems: [TabBarItem] {
-        self.data.items.filter {$0.pinned != true}
-    }
 
     private func itemView(_ item: TabBarItem) -> some View {
         Button {
@@ -48,19 +37,21 @@ struct TabBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     }
 
     var body: some View {
+        let pinned = data.items.filter(\.pinned)
         HStack {
-            if !self.pinnedItems.isEmpty {
-                ForEach(self.pinnedItems.indices, id: \.self) {i in
-                    let item = self.pinnedItems[i]
-                    self.itemView(item)
+            if !pinned.isEmpty {
+                ForEach(pinned.indices, id: \.self) { index in
+                    itemView(pinned[index])
                 }
                 Divider()
             }
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack {
-                    ForEach(self.nonPinnedItems.indices, id: \.self) {i in
-                        let item = self.nonPinnedItems[i]
-                        self.itemView(item)
+            if !pinnedOnly {
+                let other = data.items.filter { !$0.pinned }
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack {
+                        ForEach(other.indices, id: \.self) { index in
+                            itemView(other[index])
+                        }
                     }
                 }
             }

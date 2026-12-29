@@ -14,7 +14,7 @@ import SwiftUIUtils
 struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @EnvironmentObject private var variableStates: VariableStates
     @Binding private var isResultViewExpanded: Bool
-    @Environment(Extension.Theme.self) private var theme
+    @State private var tabBarData = TabBarData.default
     // CursorBarは操作がない場合に非表示にする。これをハンドルするためのタスク
     @State private var dismissTask: Task<(), any Error>?
 
@@ -38,12 +38,21 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
     }
 
     var body: some View {
-        if #available(iOS 26.0, *) {
-            // Automatic scroll edge effects can cover the entire short bar in a
-            // keyboard extension, blurring candidates and unpinned tab labels.
-            barContent.scrollEdgeEffectHidden()
-        } else {
-            barContent
+        Group {
+            if #available(iOS 26.0, *) {
+                // Keep scroll edge effects from obscuring candidates and unpinned tabs.
+                barContent.scrollEdgeEffectHidden()
+            } else {
+                barContent
+            }
+        }
+        .onAppear {
+            // 表示時に読み込み、キー入力ごとのファイルアクセスを避ける。
+            if let data = try? variableStates.tabManager.config.custardManager.tabbar(identifier: 0), !data.items.isEmpty {
+                tabBarData = data
+            } else {
+                tabBarData = .default
+            }
         }
     }
 
@@ -69,20 +78,14 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
                 self.restartCursorBarDismissTask()
             }
         case .tab:
-            let tabBarData = if let data = try? variableStates.tabManager.config.custardManager.tabbar(identifier: 0),
-                                data.items.count > 0 {
-                data
-            } else {
-                TabBarData.default
-            }
             TabBarView<Extension>(data: tabBarData)
         case .none:
             switch variableStates.tabManager.tab {
             case let .existential(.special(tab)) where tab == .emoji:
-                EmojiTabResultBar<Extension>()
+                EmojiTabResultBar<Extension>(tabBarData: tabBarData)
                     .frame(height: barHeight)
             default:
-                ResultBar<Extension>(isResultViewExpanded: $isResultViewExpanded)
+                ResultBar<Extension>(tabBarData: tabBarData, isResultViewExpanded: $isResultViewExpanded)
             }
         }
     }
@@ -106,17 +109,13 @@ struct KeyboardBarView<Extension: ApplicationSpecificKeyboardViewExtension>: Vie
 
 @MainActor
 struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    enum LabelType {
-        case azooKeyIcon(AzooKeyIcon.Looks = .normal)
-        case systemImage(String)
-    }
     @Environment(Extension.Theme.self) private var theme
     @EnvironmentObject private var variableStates: VariableStates
     private var action: () -> Void
-    private let label: LabelType
+    private let systemImage: String
 
-    init(label: LabelType, action: @escaping () -> Void) {
-        self.label = label
+    init(systemImage: String, action: @escaping () -> Void) {
+        self.systemImage = systemImage
         self.action = action
     }
 
@@ -148,14 +147,9 @@ struct KeyboardBarButton<Extension: ApplicationSpecificKeyboardViewExtension>: V
                 Circle()
                     .strokeAndFill(fillContent: buttonBackgroundColor, strokeContent: theme.borderColor.color, lineWidth: theme.borderWidth)
                     .frame(width: circleSize, height: circleSize)
-                switch label {
-                case let .azooKeyIcon(looks):
-                    AzooKeyIcon(fixedSize: iconSize, color: .color(buttonLabelColor), looks: looks)
-                case let .systemImage(name):
-                    Image(systemName: name)
-                        .frame(width: iconSize, height: iconSize)
-                        .foregroundStyle(buttonLabelColor)
-                }
+                Image(systemName: systemImage)
+                    .frame(width: iconSize, height: iconSize)
+                    .foregroundStyle(buttonLabelColor)
             }
         }
         .padding(.all, 5)

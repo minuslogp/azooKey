@@ -11,55 +11,28 @@ import SwiftUIUtils
 
 @MainActor
 struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
-    init() {}
+    let tabBarData: TabBarData
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
     @EnvironmentObject private var variableStates: VariableStates
-    @Namespace private var namespace
     private var buttonHeight: CGFloat {
         Design.keyboardBarHeight(
             interfaceHeight: variableStates.interfaceSize.height,
             context: variableStates.layoutContext
         ) * 0.9
     }
-    private var searchBarHeight: CGFloat {
-        Design.keyboardBarHeight(
-            interfaceHeight: variableStates.interfaceSize.height,
-            context: variableStates.layoutContext
-        ) * 0.8
-    }
-    private var searchBarDesign: InKeyboardSearchBar<Extension>.Configuration {
-        .init(placeholder: "絵文字を検索", theme: theme)
-    }
-    @State private var searchQuery = ""
-    @State private var showResults = false
-
     var body: some View {
+        let hasResults = !variableStates.resultModel.results.isEmpty
         HStack {
-            TabBarButton<Extension>()
-            if !showResults {
-                // 見た目だけ表示しておいて、実際はoverlayのボタンになっている
-                InKeyboardSearchBar(text: $searchQuery, configuration: searchBarDesign)
-                    .overlay {
-                        Rectangle()
-                            .fill(Color.background.opacity(0.001))
-                            .onTapGesture {
-                                self.action.registerActions([
-                                    .moveTab(.system(.user_japanese)),
-                                    .setUpsideComponent(.search([.emoji])),
-                                ], variableStates: variableStates)
-                            }
-                    }
-                    .padding(.trailing, 5)
-                    .matchedGeometryEffect(id: "SearchBar", in: namespace)
-            } else {
-                KeyboardBarButton<Extension>(label: .systemImage("magnifyingglass")) {
-                    self.action.registerActions([
-                        .moveTab(.system(.user_japanese)),
-                        .setUpsideComponent(.search([.emoji])),
-                    ], variableStates: variableStates)
-                }
-                .matchedGeometryEffect(id: "SearchBar", in: namespace)
+            TabBarView<Extension>(data: tabBarData, pinnedOnly: hasResults)
+            KeyboardBarButton<Extension>(systemImage: "magnifyingglass") {
+                self.action.registerActions([
+                    .moveTab(.system(.user_japanese)),
+                    .setUpsideComponent(.search([.emoji])),
+                ], variableStates: variableStates)
+            }
+            .accessibilityLabel("絵文字を検索")
+            if hasResults {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(spacing: 10) {
                         ForEach(variableStates.resultModel.results, id: \.id) {(data: ResultData) in
@@ -92,17 +65,6 @@ struct EmojiTabResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: V
                         }
                     }
                     .padding(.horizontal, 5)
-                }
-            }
-        }
-        .onChange(of: variableStates.resultModel.results.first?.candidate.textualRepresentation) { (_, newValue) in
-            if newValue == nil && showResults {
-                withAnimation(.easeIn(duration: 0.2)) {
-                    showResults = false
-                }
-            } else if newValue != nil && !showResults {
-                withAnimation(.easeIn(duration: 0.2)) {
-                    showResults = true
                 }
             }
         }

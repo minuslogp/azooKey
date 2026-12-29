@@ -10,24 +10,13 @@ import SwiftUI
 import SwiftUIUtils
 import SwiftUtils
 
-private struct EquatablePair<First: Equatable, Second: Equatable>: Equatable {
-    var first: First
-    var second: Second
-}
-
-private extension Equatable {
-    func and<T: Equatable>(_ value: T) -> EquatablePair<Self, T> {
-        .init(first: self, second: value)
-    }
-}
-
 @MainActor
 struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
     @Environment(Extension.Theme.self) private var theme
     @Environment(\.userActionManager) private var action
     @EnvironmentObject private var variableStates: VariableStates
     @Binding private var isResultViewExpanded: Bool
-    @State private var undoButtonAction: VariableStates.UndoAction?
+    private let tabBarData: TabBarData
     private var displayTabBarButton: Bool {
         Extension.SettingProvider.displayTabBarButton
     }
@@ -52,13 +41,9 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         ) + 12
     }
 
-    init(isResultViewExpanded: Binding<Bool>) {
+    init(tabBarData: TabBarData, isResultViewExpanded: Binding<Bool>) {
+        self.tabBarData = tabBarData
         self._isResultViewExpanded = isResultViewExpanded
-    }
-
-    private var tabBarButton: some View {
-        TabBarButton<Extension>()
-            .zIndex(10)
     }
 
     var body: some View {
@@ -66,47 +51,21 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
             if variableStates.resultModel.displayState == .nothing {
                 HStack {
                     if displayTabBarButton {
-                        tabBarButton
-                        if undoButtonAction != nil {
-                            Spacer()
-                        }
+                        TabBarView<Extension>(data: tabBarData)
                     }
-                }
-                .overlay {
-                    if let undoButtonAction {
+                    if let undo = variableStates.undoAction, undo.textChangedCount == variableStates.textChangedCount {
                         Button("取り消す", systemImage: "arrow.uturn.backward") {
                             KeyboardFeedback<Extension>.click()
-                            self.action.registerAction(undoButtonAction.action, variableStates: variableStates)
+                            self.action.registerAction(undo.action, variableStates: variableStates)
                         }
                         .buttonStyle(ResultButtonStyle<Extension>(height: buttonHeight))
+                        .fixedSize()
                     }
-                }
-                .onAppear {
-                    if variableStates.undoAction?.textChangedCount == variableStates.textChangedCount {
-                        self.undoButtonAction = variableStates.undoAction
-                    } else {
-                        self.undoButtonAction = nil
-                    }
-                }
-                .onChange(of: variableStates.undoAction.and(variableStates.textChangedCount)) { (_, newValue) in
-                    withAnimation(.easeInOut(duration: 0.2)) {
-                        if newValue.first?.textChangedCount == newValue.second {
-                            self.undoButtonAction = newValue.first
-                        } else {
-                            self.undoButtonAction = nil
-                        }
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Color(.sRGB, white: 1, opacity: 0.001))
-                .onLongPressGesture {
-                    self.action.registerAction(.setTabBar(.toggle), variableStates: variableStates)
                 }
             } else {
                 HStack {
                     if variableStates.resultModel.displayState == .predictions && displayTabBarButton {
-                        tabBarButton
-                        Spacer()
+                        TabBarView<Extension>(data: tabBarData, pinnedOnly: true)
                     }
                     ScrollView(.horizontal, showsIndicators: false) {
                         ScrollViewReader {scrollViewProxy in

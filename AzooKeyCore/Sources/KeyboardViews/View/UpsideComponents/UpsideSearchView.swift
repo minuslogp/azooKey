@@ -81,11 +81,11 @@ struct UpsideSearchView<Extension: ApplicationSpecificKeyboardViewExtension>: Vi
                     .onChange(of: searchQuery) { (_, _) in
                         self.action.registerAction(.setSearchQuery(searchQuery, target), variableStates: variableStates)
                     }
-                KeyboardBarButton<Extension>(label: .systemImage("face.smiling")) {
+                KeyboardBarButton<Extension>(systemImage: "face.smiling") {
                     self.action.setTextDocumentProxy(.preference(.main))
                     self.action.registerActions([.setUpsideComponent(nil), .moveTab(.system(.emoji_tab))], variableStates: variableStates)
                 }
-                KeyboardBarButton<Extension>(label: .systemImage("arrowtriangle.down.fill")) {
+                KeyboardBarButton<Extension>(systemImage: "arrowtriangle.down.fill") {
                     self.action.setTextDocumentProxy(.preference(.main))
                     self.action.registerAction(.setUpsideComponent(nil), variableStates: variableStates)
                 }

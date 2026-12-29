@@ -16,8 +16,8 @@ struct OneHandedModeTipsView: View {
                 Text("azooKeyでは片手モードを利用可能です。")
             }
             TipsContentParagraph {
-                Text("まずタブバーを表示します。変換候補欄を長押しするか記号タブキーを長押しすると表示されます。")
-                Text("「片手」をタップします。")
+                Text("入力中の文字を確定すると、キーボードの上部にタブバーが表示されます。")
+                Text("タブバーの\(systemImage: "aspectratio")をタップします。")
                 TipsImage(.oneHandedMode1)
             }
             TipsContentParagraph {

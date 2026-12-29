@@ -44,6 +44,8 @@ final class KeyboardLayoutInteractionTests: XCTestCase {
         for (tab, barState) in [
             (KeyboardTab.ExistentialTab.flick_abc, BarState.cursor),
             (.flick_abc, .tab),
+            (.flick_hira, .none),
+            (.qwerty_hira, .none),
             (.special(.emoji), .none),
         ] {
             let states = makeStates()

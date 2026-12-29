@@ -383,12 +383,12 @@
         }
       }
     },
-    "「片手」をタップします。" : {
+    "タブバーの%@をタップします。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tap “One-Handed.”"
+            "value" : "Tap %@ in the tab bar."
           }
         },
         "ja" : {
@@ -1992,12 +1992,12 @@
         }
       }
     },
-    "あずきのマークを押すと表示されます。" : {
+    "入力待ちのときや絵文字タブでは、タブバーが自動で表示されます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tab bar will appear when you press azooKey's icon on the keyboard."
+            "value" : "The tab bar appears automatically when you’re not typing and on the emoji tab."
           }
         },
         "ja" : {
@@ -5452,12 +5452,12 @@
         }
       }
     },
-    "まずタブバーを表示します。変換候補欄を長押しするか記号タブキーを長押しすると表示されます。" : {
+    "入力中の文字を確定すると、キーボードの上部にタブバーが表示されます。" : {
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "First, display the tab bar by pressing and holding the candidate area or the Symbols tab key."
+            "value" : "Finish composing your text to see the tab bar at the top of the keyboard."
           }
         },
         "ja" : {
