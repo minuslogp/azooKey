@@ -106,14 +106,8 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
     public var body: some View {
         ZStack { [unowned variableStates] in
             ZStack(alignment: .bottom) {
-                if #available(iOS 26, *), variableStates.keyboardOrientation == .vertical {
-                    let shape = UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28)
-                    extendedBackground.clipShape(shape)
-                    backgroundCore.clipShape(shape)
-                } else {
-                    extendedBackground.clipped()
-                    backgroundCore.clipped()
-                }
+                extendedBackground.clipped()
+                backgroundCore.clipped()
             }
             VStack(spacing: 0) {
                 if let upsideComponent = variableStates.upsideComponent {
@@ -148,9 +142,8 @@ public struct KeyboardView<Extension: ApplicationSpecificKeyboardViewExtension>:
                                 height: Design.keyboardBarHeight(
                                     interfaceHeight: variableStates.interfaceSize.height,
                                     context: variableStates.layoutContext
-                                ) + 12
+                                )
                             )
-                            // 上下の余白もタップできるよう、6ptずつ候補バーに含めています。
                             .contentShape(Rectangle())
                         keyboardView(tab: defaultTab ?? variableStates.tabManager.existentialTab())
                             .zIndex(1)

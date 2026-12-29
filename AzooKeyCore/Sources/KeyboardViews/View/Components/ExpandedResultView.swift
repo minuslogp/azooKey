@@ -74,7 +74,6 @@ struct ExpandedResultView<Extension: ApplicationSpecificKeyboardViewExtension>: 
                 .accessibilityLabel("変換候補を閉じる")
                 .padding(.trailing, 10)
             }
-            .padding(.top, 10)
             ScrollView {
                 LazyVStack(alignment: .leading) {
                     ForEach(Self.registerResults(results: variableStates.resultModel.results, interfaceWidth: availableWidth), id: \.id) {results in

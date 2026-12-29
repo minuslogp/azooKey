@@ -69,19 +69,9 @@ public struct OneHandedModeSetting: Sendable, Codable, Equatable, StaticInitialV
         }
         switch orientation {
         case .vertical:
-            if self.verticalHeight.height == nil {
-                self.verticalHeight.height = size.height
-            }
-            if self.verticalHeight.bottomOffset == nil {
-                self.verticalHeight.bottomOffset = 0
-            }
+            self.verticalHeight.applyDefaultHeight(size.height)
         case .horizontal:
-            if self.horizontalHeight.height == nil {
-                self.horizontalHeight.height = size.height
-            }
-            if self.horizontalHeight.bottomOffset == nil {
-                self.horizontalHeight.bottomOffset = 0
-            }
+            self.horizontalHeight.applyDefaultHeight(size.height)
         }
     }
 
@@ -175,4 +165,15 @@ public struct OneHandedModeHeightSettingItem: Sendable, Codable, Equatable {
     var bottomOffset: CGFloat?
     /// 片手モードの高さスケール設定（v2.4.2まで存在）に対して片手モード上の高さ設定を優先させるか判定するための値。
     public var userHasOverwrittenKeyboardHeightSetting: Bool = false
+
+    fileprivate mutating func applyDefaultHeight(_ defaultHeight: CGFloat) {
+        // 旧版が保存した候補バーの上下余白込みの初期値だけを移行する。
+        let previousDefault = defaultHeight + 12
+        if height == nil || (!userHasOverwrittenKeyboardHeightSetting && height == previousDefault) {
+            height = defaultHeight
+        }
+        if bottomOffset == nil {
+            bottomOffset = 0
+        }
+    }
 }

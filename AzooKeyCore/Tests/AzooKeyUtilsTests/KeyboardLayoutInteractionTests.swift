@@ -71,11 +71,11 @@ final class KeyboardLayoutInteractionTests: XCTestCase {
             var measuredHeight: CGFloat?
             let content = KeyboardBarView<AzooKeyKeyboardViewExtension>(isResultViewExpanded: .constant(false))
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { measuredHeight = $0 }
-                .frame(width: 760, height: height + 12)
+                .frame(width: 760, height: height)
                 .environmentObject(states)
                 .themeEnvironment(AzooKeyTheme.base)
             let controller = UIHostingController(rootView: content)
-            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 760, height: height + 12))
+            let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 760, height: height))
             window.rootViewController = controller
             window.isHidden = false
             defer { window.isHidden = true }
@@ -110,19 +110,19 @@ final class KeyboardLayoutInteractionTests: XCTestCase {
                                     labels[expandsHitArea, default: [:]][index] = frame
                                 }
                         }
-                        .buttonStyle(ResultButtonStyle<AzooKeyKeyboardViewExtension>(height: 26.4, hitHeight: expandsHitArea ? 56 : nil))
+                        .buttonStyle(ResultButtonStyle<AzooKeyKeyboardViewExtension>(height: 26.4, hitHeight: expandsHitArea ? 44 : nil))
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { frame in
                             if expandsHitArea { frames[index] = frame }
                         }
                     }
                 }
                 .padding(.horizontal, expandsHitArea ? 0 : 5)
-                .frame(width: 240, height: 56, alignment: .leading)
+                .frame(width: 240, height: 44, alignment: .leading)
             }
         }
         .themeEnvironment(AzooKeyTheme.base)
         let controller = UIHostingController(rootView: content)
-        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 240, height: 112))
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 240, height: 88))
         window.rootViewController = controller
         window.isHidden = false
         defer { window.isHidden = true }
@@ -139,7 +139,7 @@ final class KeyboardLayoutInteractionTests: XCTestCase {
             let after = try XCTUnwrap(labels[true]?[index])
             XCTAssertEqual(after.minX, before.minX, accuracy: 1 / window.screen.scale)
             XCTAssertEqual(after.width, before.width, accuracy: 1 / window.screen.scale)
-            XCTAssertEqual(frame.height, 56, accuracy: 1 / window.screen.scale)
+            XCTAssertEqual(frame.height, 44, accuracy: 1 / window.screen.scale)
             if index > 0 {
                 XCTAssertEqual(frame.minX, try XCTUnwrap(frames[index - 1]).maxX, accuracy: 1 / window.screen.scale)
             }

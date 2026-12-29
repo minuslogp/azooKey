@@ -420,7 +420,7 @@ public final class VariableStates: ObservableObject {
             setting.reset(orientation: self.keyboardOrientation)
 
             // ステップ2: 次に、リセットされた項目に「本来のデフォルト値」を再設定する
-            let defaultHeight = Design.keyboardHeight(context: layoutContext) + Design.keyboardScreenBottomPadding
+            let defaultHeight = Design.keyboardHeight(context: layoutContext)
             let defaultSize = CGSize(width: containerWidth, height: defaultHeight)
             setting.setIfFirst(orientation: self.keyboardOrientation, size: defaultSize, position: .zero, forced: true) // forced: trueで確実に上書きする
         }

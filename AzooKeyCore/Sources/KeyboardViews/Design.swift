@@ -78,9 +78,9 @@ public struct TabDependentDesign {
         keyViewWidth * horizontalKeyCount + horizontalSpacing * (horizontalKeyCount - 1)
     }
 
-    // resultViewの幅を全体から引いたもの。キーを配置して良い部分の高さ。
+    // 候補バーを除いたキー領域の高さ。
     @MainActor var keysHeight: CGFloat {
-        interfaceHeight - (Design.keyboardBarHeight(interfaceHeight: interfaceHeight, context: layoutContext) + 12)
+        interfaceHeight - Design.keyboardBarHeight(interfaceHeight: interfaceHeight, context: layoutContext)
     }
 
     /// This property is equivarent to `CGSize(width: keyViewWidth, height: keyViewHeight)`. if you want to use only either of two, call `keyViewWidth` or `keyViewHeight` directly.
@@ -170,7 +170,6 @@ public enum Design {
     }
 
     /// screenWidthに依存して決定する
-    /// 12はresultViewのpadding
     public static func keyboardHeight(
         context: KeyboardLayoutContext,
         upsideComponent: UpsideComponent? = nil
@@ -189,13 +188,13 @@ public enum Design {
         let width = max(0, context.containerWidth)
         switch layoutMode(context: context) {
         case .phoneVertical:
-            return 51 / 74 * width * scale + 12
+            return 51 / 74 * width * scale
         case .padVertical:
-            return 15 / 31 * width * scale + 12
+            return 15 / 31 * width * scale
         case .phoneHorizontal:
-            return 17 / 56 * width * scale + 12
+            return 17 / 56 * width * scale
         case .padHorizontal:
-            return 5 / 18 * width * scale + 12
+            return 5 / 18 * width * scale
         }
     }
 
@@ -224,16 +223,16 @@ public enum Design {
     ) -> CGFloat {
         switch layoutMode(context: context) {
         case .phoneVertical:
-            return (interfaceHeight - 12) * 37 / 204
+            return interfaceHeight * 37 / 204
         // return screenWidth / 8
         case .padVertical:
-            return (interfaceHeight - 12) * 31 / 180
+            return interfaceHeight * 31 / 180
         // return screenWidth / 12
         case .phoneHorizontal:
-            return (interfaceHeight - 12) * 28 / 153
+            return interfaceHeight * 28 / 153
         // return screenWidth / 18
         case .padHorizontal:
-            return (interfaceHeight - 12) * 9 / 55
+            return interfaceHeight * 9 / 55
         // return screenWidth / 22
         }
     }

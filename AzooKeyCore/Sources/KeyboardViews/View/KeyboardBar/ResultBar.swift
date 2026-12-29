@@ -38,7 +38,7 @@ struct ResultBar<Extension: ApplicationSpecificKeyboardViewExtension>: View {
         Design.keyboardBarHeight(
             interfaceHeight: variableStates.interfaceSize.height,
             context: variableStates.layoutContext
-        ) + 12
+        )
     }
 
     init(tabBarData: TabBarData, isResultViewExpanded: Binding<Bool>) {
