@@ -10,8 +10,7 @@ permissions:
 jobs:
   build:
     name: Xcode Build
-    # ARMランナーの割り当てがタイムアウトした場合、再実行ではIntelを使う。
-    runs-on: ${{ github.run_attempt == 1 && 'macos-26' || 'macos-26-intel' }}
+    runs-on: macos-26-intel
     timeout-minutes: 60
 
     steps:
@@ -64,6 +63,45 @@ jobs:
           path: ${{ runner.temp }}/azooKey-unsigned.ipa
           if-no-files-found: error
           retention-days: 7
+
+  conversion_tests:
+    name: Swift conversion tests (Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Test candidate ordering and LaTeX symbols without UIKit
+        working-directory: AzooKeyCore
+        run: |
+          set -euo pipefail
+          swift --version
+          package="$RUNNER_TEMP/ConversionTests"
+          mkdir -p "$package"/{Sources/KeyboardExtensionUtils,Tests/KeyboardExtensionUtilsTests}
+          cp -R Sources/KeyboardExtensionUtils/{CandidateRanking.swift,LaTeXSymbols.swift,Resources} "$package/Sources/KeyboardExtensionUtils/"
+          cp Tests/KeyboardExtensionUtilsTests/{CandidateRanking,LaTeXSymbols}Tests.swift "$package/Tests/KeyboardExtensionUtilsTests/"
+          # iOS用パッケージから変換エンジンのリビジョンを引き継ぐ。
+          revision=$(swift package dump-package | jq -er '.dependencies[].sourceControl[] | select(.identity=="azookeykanakanjiconverter") | .requirement.revision[0]')
+          cat > "$package/Package.swift" <<SWIFT
+          // swift-tools-version: 6.2
+          import PackageDescription
+          let package = Package(
+              name: "ConversionTests",
+              dependencies: [
+                  .package(url: "https://github.com/azooKey/AzooKeyKanaKanjiConverter", revision: "$revision")
+              ],
+              targets: [
+                  .target(name: "KeyboardExtensionUtils", dependencies: [
+                      .product(name: "KanaKanjiConverterModule", package: "AzooKeyKanaKanjiConverter"),
+                      .product(name: "SwiftUtils", package: "AzooKeyKanaKanjiConverter")
+                  ], resources: [.process("Resources")]),
+                  .testTarget(name: "KeyboardExtensionUtilsTests", dependencies: ["KeyboardExtensionUtils"])
+              ]
+          )
+          SWIFT
+          swift test --package-path "$package"
 
   layout_tests:
     name: Build and Layout Tests (Xcode 27.1)
