@@ -98,7 +98,7 @@ let package = Package(
                 "CustardKit",
                 .product(name: "KanaKanjiConverterModule", package: "AzooKeyKanaKanjiConverter"),
             ],
-            resources: [],
+            resources: [.process("Resources")],
             swiftSettings: swiftSettings
         ),
         .testTarget(

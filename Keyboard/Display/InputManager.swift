@@ -1012,6 +1012,10 @@ final class InputManager {
         }
 
         if let updateResult {
+            // 通常の英単語がライブ変換で記号に置き換わらないよう、候補欄にだけ追加する。
+            if keyboardLanguage == .en_US && !isSelected {
+                LaTeXSymbols.prependMatches(for: inputData, to: &results.mainResults)
+            }
             updateResult { model in
                 model.setResults(results.mainResults)
                 model.resetSupplementaryCandidates()
